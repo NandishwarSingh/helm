@@ -142,7 +142,11 @@ function ChevronIcon() {
   );
 }
 
-export function AppShell() {
+export function AppShell({
+  initialFirstRun = false,
+}: {
+  initialFirstRun?: boolean;
+}) {
   const [view, setView] = useState<View>("mail");
   const [mailView, setMailView] = useState<MailView>("inbox");
   const [chordPending, setChordPending] = useState(false);
@@ -168,7 +172,7 @@ export function AppShell() {
   // The first load straight out of Google consent gets the tearable veil while
   // the initial sync runs. The ?connected=1 marker is stripped immediately so a
   // refresh never replays it.
-  const [firstRun, setFirstRun] = useState(false);
+  const [firstRun, setFirstRun] = useState(initialFirstRun);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("connected") === "1") {
@@ -214,6 +218,7 @@ export function AppShell() {
   const accounts = api.accounts.list.useQuery(undefined, { staleTime: 30_000 });
   const accountList = accounts.data?.accounts ?? [];
   const multiAccount = accounts.data?.multi ?? false;
+  const demoSession = accounts.data?.demo ?? false;
   // Pro gates adding more than the primary mailbox. The hard enforcement is
   // server-side (/oauth/start + linkAddedAccount); this status only decides
   // whether "Add account" opens the consent flow or the upsell modal.
@@ -282,6 +287,17 @@ export function AppShell() {
       void utils.documents.invalidate();
     },
   });
+  const addMockM = api.accounts.addMock.useMutation({
+    onSuccess: ({ account }) => {
+      setActiveAccount(account.id);
+      setAcctMenuOpen(false);
+      void utils.accounts.list.invalidate();
+      void utils.gmail.invalidate();
+      void utils.triage.invalidate();
+      void utils.calendar.invalidate();
+      void utils.documents.invalidate();
+    },
+  });
 
   // An agent source citation (or any deep component) can ask the shell to open a
   // specific email/event: switch to the right view, scope to its mailbox, and
@@ -306,6 +322,15 @@ export function AppShell() {
   // ?error=pro_required, which reopens this same modal. Either way the real lock
   // is server-side, so a tampered client can't add an account without Pro.
   function addAccount() {
+    if (demoSession) {
+      if (!billing.data?.pro) {
+        setAcctMenuOpen(false);
+        setProUpsellOpen(true);
+        return;
+      }
+      if (!addMockM.isPending) addMockM.mutate();
+      return;
+    }
     if (billing.data && !billing.data.pro) {
       setAcctMenuOpen(false);
       setProUpsellOpen(true);
@@ -671,7 +696,8 @@ export function AppShell() {
                           {a.isPrimary ? (
                             <span className="acct-tag">primary</span>
                           ) : (
-                            multiAccount && (
+                            multiAccount &&
+                            !demoSession && (
                               <button
                                 type="button"
                                 role="menuitem"
@@ -695,7 +721,7 @@ export function AppShell() {
                               </button>
                             )
                           )}
-                          {multiAccount && (
+                          {multiAccount && !demoSession && (
                             <button
                               type="button"
                               role="menuitem"
@@ -742,10 +768,19 @@ export function AppShell() {
                         type="button"
                         role="menuitem"
                         className="acct-opt acct-add"
+                        disabled={demoSession && addMockM.isPending}
                         onClick={() => addAccount()}
                       >
-                        <PlusIcon size={13} />
-                        Add account
+                        {demoSession && addMockM.isPending ? (
+                          <span className="mini-spinner" />
+                        ) : (
+                          <PlusIcon size={13} />
+                        )}
+                        {demoSession
+                          ? addMockM.isPending
+                            ? "Adding mock..."
+                            : "Add mock account"
+                          : "Add account"}
                       </button>
                     </div>
                   </div>
@@ -957,7 +992,11 @@ export function AppShell() {
         onSwitchAccount={pickAccount}
       />
       <ShortcutsHelp open={helpOpen} onOpenChange={setHelpOpen} />
-      <ProUpsell open={proUpsellOpen} onOpenChange={setProUpsellOpen} />
+      <ProUpsell
+        open={proUpsellOpen}
+        onOpenChange={setProUpsellOpen}
+        demo={demoSession}
+      />
       <SubscriptionsManager
         open={subsOpen}
         onOpenChange={setSubsOpen}

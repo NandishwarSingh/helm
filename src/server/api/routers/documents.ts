@@ -8,6 +8,14 @@ import { documents } from "@/server/db/schema";
 import { mapLimit } from "@/server/lib/concurrency";
 import { extractDocText } from "@/server/lib/doc-text";
 import { scanAllDocuments } from "@/server/lib/documents";
+import {
+  demoDocumentFacets,
+  demoDocumentsForAccounts,
+  findDemoDocument,
+  isDemoTenant,
+  setDemoDocumentPin,
+  type DemoDocument,
+} from "@/server/lib/demo";
 import { fetchAttachmentBytes } from "@/server/lib/gmail-attachments";
 import { embedQuery, toVectorLiteral } from "@/server/lib/embeddings";
 import { notifyTenant } from "@/server/lib/realtime";
@@ -29,6 +37,28 @@ const categorySchema = z.enum([
   "other",
 ]);
 
+function demoDocItem(doc: DemoDocument) {
+  return {
+    tenantId: doc.tenantId,
+    accountId: doc.accountId,
+    messageId: doc.messageId,
+    attachmentId: doc.attachmentId,
+    filename: doc.filename,
+    mimeType: doc.mimeType,
+    category: doc.category,
+    sizeBytes: doc.sizeBytes,
+    sender: doc.sender,
+    subject: doc.subject,
+    receivedAt: doc.receivedAt,
+    contentHash: doc.contentHash,
+    textExtracted: true,
+    pinned: doc.pinned,
+    pinnedAt: doc.pinnedAt,
+    indexedAt: doc.receivedAt,
+    accountEmail: doc.accountEmail,
+  };
+}
+
 export const documentsRouter = createTRPCRouter({
   // Pinned-first, then newest. account "all"/omitted = every owned account.
   list: authedProcedure
@@ -43,6 +73,17 @@ export const documentsRouter = createTRPCRouter({
     .query(async ({ input }) => {
       const clients = await readClients(input.account);
       if (clients.length === 0) return { items: [], hasMore: false };
+      if (clients.every((c) => isDemoTenant(c.tenantId))) {
+        const result = demoDocumentsForAccounts(clients, {
+          category: input.category,
+          limit: input.limit,
+          offset: input.offset,
+        });
+        return {
+          items: result.items.map(demoDocItem),
+          hasMore: result.hasMore,
+        };
+      }
       const accountIds = clients.map((c) => c.accountId);
       const emailByAccount = new Map(clients.map((c) => [c.accountId, c.email]));
       const rows = await db
@@ -77,6 +118,9 @@ export const documentsRouter = createTRPCRouter({
       const counts: Record<string, number> = {};
       const clients = await readClients(input.account);
       if (clients.length === 0) return { counts, total: 0 };
+      if (clients.every((c) => isDemoTenant(c.tenantId))) {
+        return demoDocumentFacets(clients);
+      }
       const rows = await db
         .select({ category: documents.category, count: sql<number>`count(*)::int` })
         .from(documents)
@@ -103,6 +147,14 @@ export const documentsRouter = createTRPCRouter({
     .query(async ({ input }) => {
       const clients = await readClients(input.account);
       if (clients.length === 0 || !input.query.trim()) return { items: [] };
+      if (clients.every((c) => isDemoTenant(c.tenantId))) {
+        const result = demoDocumentsForAccounts(clients, {
+          category: input.category,
+          query: input.query,
+          limit: input.limit,
+        });
+        return { items: result.items.map(demoDocItem) };
+      }
       const literal = toVectorLiteral(await embedQuery(input.query));
       const cat = input.category;
       const per = await mapLimit(clients, 4, async (c) => {
@@ -176,6 +228,15 @@ export const documentsRouter = createTRPCRouter({
     )
     .mutation(async ({ input }) => {
       const { tenantId } = await opAccount(input.account, { requireAccount: true });
+      if (isDemoTenant(tenantId)) {
+        setDemoDocumentPin(
+          tenantId,
+          input.messageId,
+          input.attachmentId,
+          input.pinned,
+        );
+        return { ok: true };
+      }
       await db
         .update(documents)
         .set({ pinned: input.pinned, pinnedAt: input.pinned ? new Date() : null })
@@ -202,6 +263,24 @@ export const documentsRouter = createTRPCRouter({
     )
     .mutation(async ({ input }) => {
       const { tenantId } = await opAccount(input.account, { requireAccount: true });
+      if (isDemoTenant(tenantId)) {
+        const doc = findDemoDocument(
+          tenantId,
+          input.messageId,
+          input.attachmentId,
+        );
+        if (!doc) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Attachment not found.",
+          });
+        }
+        return {
+          name: doc.filename,
+          mimeType: doc.mimeType,
+          text: doc.text.slice(0, 8000),
+        };
+      }
       const [row] = await db
         .select({ filename: documents.filename, mimeType: documents.mimeType })
         .from(documents)
@@ -251,6 +330,9 @@ export const documentsRouter = createTRPCRouter({
     .mutation(async ({ input }) => {
       const deep = input?.deep ?? true;
       const clients = await getAccountClients();
+      if (clients.every((c) => isDemoTenant(c.tenantId))) {
+        return { ok: true };
+      }
       after(() =>
         scanAllDocuments(clients, { deep }).finally(() => {
           for (const c of clients) notifyTenant(c.tenantId, "documents");

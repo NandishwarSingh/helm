@@ -12,6 +12,7 @@ import { api } from "@/trpc/react";
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  demo?: boolean;
 };
 
 /**
@@ -21,7 +22,7 @@ type Props = {
  * verified payment refreshes billing.status and closes the modal; the user can
  * then add the account (the server now lets the consent through).
  */
-export function ProUpsell({ open, onOpenChange }: Props) {
+export function ProUpsell({ open, onOpenChange, demo = false }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, open);
   const { upgrade, busy, error } = useProCheckout();
@@ -116,24 +117,28 @@ export function ProUpsell({ open, onOpenChange }: Props) {
                 Billed monthly via Razorpay. Cancel anytime.
               </p>
 
-              <div className="pro-upsell-or" aria-hidden="true">
-                <span>for the hackathon demo</span>
-              </div>
-              <p className="pro-upsell-demo-note">
-                Payments are fully implemented (Razorpay above). You can also
-                unlock Pro instantly for this demo — no card needed.
-              </p>
-              {demoError && <p className="error">{demoError}</p>}
-              <button
-                type="button"
-                className="btn pro-upsell-demo"
-                onClick={() => void unlockDemo()}
-                disabled={activateDemo.isPending}
-              >
-                {activateDemo.isPending
-                  ? "Unlocking…"
-                  : "Activate Pro for demo (no payment)"}
-              </button>
+              {demo && (
+                <>
+                  <div className="pro-upsell-or" aria-hidden="true">
+                    <span>for the hackathon demo</span>
+                  </div>
+                  <p className="pro-upsell-demo-note">
+                    Payments are fully implemented (Razorpay above). You can
+                    also unlock Pro instantly for this demo — no card needed.
+                  </p>
+                  {demoError && <p className="error">{demoError}</p>}
+                  <button
+                    type="button"
+                    className="btn pro-upsell-demo"
+                    onClick={() => void unlockDemo()}
+                    disabled={activateDemo.isPending}
+                  >
+                    {activateDemo.isPending
+                      ? "Unlocking…"
+                      : "Activate Pro for demo (no payment)"}
+                  </button>
+                </>
+              )}
             </div>
           </motion.div>
         </>

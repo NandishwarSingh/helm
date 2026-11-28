@@ -1,5 +1,6 @@
 import "server-only";
 
+import { findDemoDocument, isDemoTenant } from "@/server/lib/demo";
 import { freshAccessToken } from "@/server/lib/gmail-watch";
 
 // Hard ceiling on a single fetched attachment. Gmail allows up to ~50MB; the
@@ -20,6 +21,9 @@ export async function fetchAttachmentBytes(
   messageId: string,
   attachmentId: string,
 ): Promise<Buffer | null> {
+  if (isDemoTenant(tenantId)) {
+    return findDemoDocument(tenantId, messageId, attachmentId)?.bytes ?? null;
+  }
   try {
     const token = await freshAccessToken(tenantId);
     const res = await fetch(

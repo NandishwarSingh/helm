@@ -3995,7 +3995,7 @@
     gap: 0.7rem;
     flex-wrap: wrap;
     justify-content: center;
-    align-items: flex-start;
+    align-items: center;
   }
   .lp-cta {
     height: 42px;
@@ -4020,17 +4020,28 @@
     flex-direction: column;
     align-items: center;
     gap: 0.9rem;
+    width: min(100%, 680px);
   }
   .lp-connect-buttons {
     display: flex;
     gap: 0.7rem;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: center;
   }
   .lp-connect .btn {
     border-radius: 999px;
   }
+  .lp-demo-cta {
+    border-style: dashed;
+    background: var(--color-paper-raised);
+  }
+  .lp-demo-cta[data-verifying="true"] {
+    cursor: progress;
+    opacity: 0.82;
+  }
   .lp-turnstile {
+    align-self: center;
     line-height: 0;
   }
 

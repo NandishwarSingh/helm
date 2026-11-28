@@ -16,11 +16,12 @@ synced message and event.
 
 ## Try it
 
-- **Live app:** [helm.houndcode.com](https://helm.houndcode.com) — sign in with Google to use it on your own inbox.
+- **Live app:** [helm.houndcode.com](https://helm.houndcode.com) — sign in with Google to use it on your own inbox, or use the judge demo for mocked Gmail/Calendar data.
 - **▶ Demo video:** https://www.youtube.com/watch?v=RC5qz3lX104
 
-> Access is Google-OAuth-only (no guest mode). The demo video above shows it
-> working end-to-end for judges who'd rather not connect a real inbox.
+> The judge demo uses seeded mock mail, calendar events and attachments so the
+> full workflow is explorable without connecting a real Gmail account. Real tool
+> calls still require Google login.
 
 ## Videos
 

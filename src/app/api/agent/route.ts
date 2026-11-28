@@ -10,9 +10,9 @@ import { and, inArray } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { env } from "@/env";
-import { corsair } from "@/server/corsair";
 import { db } from "@/server/db";
 import { documents } from "@/server/db/schema";
+import { isDemoTenant } from "@/server/lib/demo";
 import {
   type ActionSummary,
   signAction,
@@ -25,7 +25,7 @@ import { createCorsairMcp } from "@/server/lib/corsair-mcp";
 import { AGENT_MODEL, openrouter } from "@/server/lib/openrouter";
 import { rateLimit } from "@/server/lib/rate-limit";
 import { getOwnerId, getTenantId } from "@/server/lib/session";
-import { getAccountClients } from "@/server/lib/tenant";
+import { clientForTenant, getAccountClients } from "@/server/lib/tenant";
 import { resolveAccountTenant } from "@/server/lib/users";
 import { getAttachment } from "@/server/lib/attachment-store";
 import {
@@ -145,6 +145,10 @@ function confirmedOutcome(summary: ActionSummary): string {
   }
 }
 
+function demoConfirmedOutcome(summary: ActionSummary): string {
+  return `Demo ${confirmedOutcome(summary).toLowerCase()} This was mocked; use real Google login for real tool calling.`;
+}
+
 /** A one-shot assistant message carrying a single block of text (no model call). */
 function textResponse(text: string): Response {
   const stream = createUIMessageStream({
@@ -175,7 +179,7 @@ function consumeConfirmOnce(token: string, nowMs: number): boolean {
 
 function systemPrompt(
   accounts: string[],
-  opts: { allMode: boolean; scopeEmail?: string },
+  opts: { allMode: boolean; scopeEmail?: string; demo?: boolean },
 ) {
   const now = new Date();
   const focus = opts.scopeEmail ?? accounts[0];
@@ -192,10 +196,17 @@ The user has ${accounts.length} mailboxes connected (${accounts.join(", ")}) and
 The user has ${accounts.length} mailboxes connected (${accounts.join(", ")}) and is currently FOCUSED on ${focus}. \`corsair.gmail.*\` and \`corsair.googlecalendar.*\` already act on ${focus} — use them directly. Only touch a different mailbox if the user explicitly names it, via \`corsair.account("${other}")\`. \`corsair.accounts\` lists every connected email. A staged write runs on whichever account you called it on.
 `;
   }
+  const demoMode = opts.demo
+    ? `
+# Demo mode
+This is a hackathon demo login. Tool calls are mocked against seeded demo Gmail and Calendar data; no real Gmail message is sent, no real email is modified, and no real Calendar invite is created. Say this plainly when you describe an action. Tell the user to use real Google login for real tool calling.
+`
+    : "";
   return `You are the Helm agent: a fast, precise assistant inside the user's Gmail and Google Calendar command center. You act on their real account(s) through the Corsair MCP server.
 
 Current date and time: ${now.toISOString()} (UTC). The user's local timezone is Asia/Kolkata (+05:30) — when they say "tomorrow 9am" they mean their local time; produce ISO datetimes with an explicit +05:30 offset unless they specify otherwise.
 ${multiAccount}
+${demoMode}
 # Truthfulness — this overrides every other instruction
 Every fact you state — senders, subjects, snippets, counts, dates, events, links, amounts — MUST come from a run_script result you ACTUALLY received this turn. Never invent, guess, or use placeholder/example data.
 - If a run_script call returns an Error (an expired connection, "fetch failed", or no data), you MUST report that plainly and MUST NOT summarise, brief, or describe any mail/events for it. An honest "I couldn't read account X (its Google connection has expired — reconnect it)" is always correct; a fabricated briefing is the single worst thing you can do.
@@ -362,11 +373,15 @@ export async function POST(request: NextRequest) {
     const summary = summarizeAction(action.op, action.args);
     try {
       await callTenantOp(
-        corsair.withTenant(targetTenantId),
+        clientForTenant(targetTenantId),
         action.op,
         action.args,
       );
-      return textResponse(confirmedOutcome(summary));
+      return textResponse(
+        isDemoTenant(targetTenantId)
+          ? demoConfirmedOutcome(summary)
+          : confirmedOutcome(summary),
+      );
     } catch (error) {
       return textResponse(
         `That didn't go through: ${error instanceof Error ? error.message : "unknown error"}.`,
@@ -443,6 +458,7 @@ export async function POST(request: NextRequest) {
   let systemText = systemPrompt(accounts.map((a) => a.email), {
     allMode,
     scopeEmail,
+    demo: isDemoTenant(scopeTenant),
   });
   if (attached.length > 0) {
     const block = attached

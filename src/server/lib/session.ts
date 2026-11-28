@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { env } from "@/env";
 import { db } from "@/server/db";
 import { userAccounts } from "@/server/db/schema";
+import { getDemoAccounts, isDemoId } from "@/server/lib/demo";
 import {
   packToken,
   packUserToken,
@@ -92,6 +93,17 @@ export async function getTenantId(): Promise<string | null> {
   const s = await getSession();
   if (!s) return null;
   if (s.kind === "tenant") return s.id;
+  if (isDemoId(s.id)) {
+    const store = await cookies();
+    const activeId = unsignActive(store.get(ACTIVE_COOKIE)?.value);
+    const accounts = getDemoAccounts(s.id);
+    return (
+      accounts.find((a) => a.id === activeId)?.tenantId ??
+      accounts.find((a) => a.isPrimary)?.tenantId ??
+      accounts[0]?.tenantId ??
+      null
+    );
+  }
   const accounts = await db
     .select()
     .from(userAccounts)

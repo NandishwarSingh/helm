@@ -1,7 +1,17 @@
 import "server-only";
 import { corsair } from "@/server/corsair";
+import { demoClientForTenant, isDemoTenant } from "@/server/lib/demo";
 import { getTenantId } from "@/server/lib/session";
 import { getUserAccounts, resolveAccountTenant } from "@/server/lib/users";
+
+export type TenantClient = ReturnType<typeof corsair.withTenant>;
+
+export function clientForTenant(tenantId: string): TenantClient {
+  if (isDemoTenant(tenantId)) {
+    return demoClientForTenant(tenantId) as unknown as TenantClient;
+  }
+  return corsair.withTenant(tenantId);
+}
 
 /**
  * Corsair client scoped to the signed-in session's ACTIVE account. Throws "not
@@ -11,7 +21,7 @@ import { getUserAccounts, resolveAccountTenant } from "@/server/lib/users";
 export async function getTenant() {
   const tenantId = await getTenantId();
   if (!tenantId) throw new Error("not authenticated: no session");
-  return corsair.withTenant(tenantId);
+  return clientForTenant(tenantId);
 }
 
 /**
@@ -21,14 +31,14 @@ export async function getTenant() {
 export async function getTenantForAccount(accountId: string) {
   const tenantId = await resolveAccountTenant(accountId);
   if (!tenantId) throw new Error("not authorized: unknown account");
-  return corsair.withTenant(tenantId);
+  return clientForTenant(tenantId);
 }
 
 export type AccountClient = {
   accountId: string;
   tenantId: string;
   email: string;
-  client: ReturnType<typeof corsair.withTenant>;
+  client: TenantClient;
 };
 
 /**
@@ -42,6 +52,6 @@ export async function getAccountClients(): Promise<AccountClient[]> {
     accountId: a.id,
     tenantId: a.tenantId,
     email: a.email,
-    client: corsair.withTenant(a.tenantId),
+    client: clientForTenant(a.tenantId),
   }));
 }

@@ -10,10 +10,11 @@ import {
   parseQuery,
   tieredBoost,
 } from "@/lib/search-operators";
-import { corsair } from "@/server/corsair";
+import type { corsair } from "@/server/corsair";
 import { db } from "@/server/db";
 import { mailSync, unsubscribedSenders } from "@/server/db/schema";
 import { purgeCachedEntity } from "@/server/lib/cache";
+import { isDemoTenant } from "@/server/lib/demo";
 import { deleteMessageDocuments } from "@/server/lib/documents";
 import {
   forEachAccount,
@@ -48,7 +49,11 @@ import {
   upsertMessageEmbeddings,
 } from "@/server/lib/semantic-search";
 import { getTenantId } from "@/server/lib/session";
-import { type AccountClient, getAccountClients } from "@/server/lib/tenant";
+import {
+  clientForTenant,
+  type AccountClient,
+  getAccountClients,
+} from "@/server/lib/tenant";
 import {
   parseListUnsubscribe,
   postOneClickUnsubscribe,
@@ -191,7 +196,7 @@ export async function opAccount(
   if (!tenantId) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "unknown account" });
   }
-  return { tenant: corsair.withTenant(tenantId), tenantId };
+  return { tenant: clientForTenant(tenantId), tenantId };
 }
 
 /** A subscription action result. */
@@ -225,12 +230,13 @@ async function performUnsubscribe(
     getHeader(headers, "List-Unsubscribe"),
     getHeader(headers, "List-Unsubscribe-Post"),
   );
+  const demo = isDemoTenant(tenantId);
 
   let method: UnsubResult["method"] = "none";
   let manualUrl: string | null = null;
 
   if (parsed.oneClick) {
-    const ok = await postOneClickUnsubscribe(parsed.oneClick);
+    const ok = demo ? true : await postOneClickUnsubscribe(parsed.oneClick);
     method = ok ? "one-click" : "manual";
     if (!ok) manualUrl = parsed.oneClick;
   } else if (parsed.mailto) {

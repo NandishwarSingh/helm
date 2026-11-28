@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import { dayStartMs } from "@/lib/calendar";
-import { corsair } from "@/server/corsair";
+import type { corsair } from "@/server/corsair";
 import { purgeCachedEntity } from "@/server/lib/cache";
 import {
   forEachAccount,
@@ -11,7 +11,11 @@ import {
 } from "@/server/lib/concurrency";
 import { listOrEmpty } from "@/server/lib/corsair-errors";
 import { getTenantId } from "@/server/lib/session";
-import { type AccountClient, getAccountClients } from "@/server/lib/tenant";
+import {
+  clientForTenant,
+  type AccountClient,
+  getAccountClients,
+} from "@/server/lib/tenant";
 import { getUserAccounts, resolveAccountTenant } from "@/server/lib/users";
 import { authedProcedure, createTRPCRouter } from "@/server/api/trpc";
 
@@ -162,7 +166,7 @@ async function opAccount(
   if (!tenantId) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "unknown account" });
   }
-  return { client: corsair.withTenant(tenantId), tenantId };
+  return { client: clientForTenant(tenantId), tenantId };
 }
 
 export const calendarRouter = createTRPCRouter({

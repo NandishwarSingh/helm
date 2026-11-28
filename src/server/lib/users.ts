@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { gmailWatch, userAccounts } from "@/server/db/schema";
 import { assignUniqueColors } from "@/server/lib/account-colors";
+import { getDemoAccounts, isDemoId } from "@/server/lib/demo";
 import { getActiveAccountCookie, getSession } from "@/server/lib/session";
 
 export type Account = {
@@ -24,6 +25,9 @@ export type Account = {
 export async function getUserAccounts(): Promise<Account[]> {
   const s = await getSession();
   if (!s) return [];
+  if (isDemoId(s.id)) {
+    return getDemoAccounts(s.id);
+  }
   if (s.kind === "user") {
     const rows = await db
       .select()

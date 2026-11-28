@@ -475,6 +475,10 @@ export function AgentPanel({
   // The agent acts on real mail and events server-side; when a run ends,
   // refetch every data view so its work is visible immediately.
   const utils = api.useUtils();
+  const accountsQuery = api.accounts.list.useQuery(undefined, {
+    staleTime: 30_000,
+  });
+  const demoSession = accountsQuery.data?.demo ?? false;
   const historyQuery = api.conversations.list.useQuery(undefined, {
     staleTime: 10_000,
   });
@@ -899,7 +903,9 @@ export function AgentPanel({
         }}
       />
       <p className="agent-fine tnum">
-        Acts on your real account. Sends only when you ask it to.
+        {demoSession
+          ? "Demo login: tool calls are mocked. Use real Google login for real tool calling."
+          : "Acts on your real account. Sends only when you ask it to."}
         <Kbd>↵</Kbd>
       </p>
     </>
@@ -977,8 +983,9 @@ export function AgentPanel({
             <AgentIcon size={28} />
             <h2 className="agent-greeting">{greeting}</h2>
             <p className="agent-hero-sub">
-              I work on your real mail and calendar — search, summarise, draft,
-              send and schedule. What can I help you with?
+              {demoSession
+                ? "Demo login is active: I work on mock mail and calendar data so judges can explore safely. Use real Google login for real tool calling."
+                : "I work on your real mail and calendar — search, summarise, draft, send and schedule. What can I help you with?"}
             </p>
             {centeredCompose && (
               <motion.div

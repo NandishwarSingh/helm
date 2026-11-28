@@ -8,11 +8,13 @@ import {
   ownedSubscriptionId,
   upsertSubscription,
 } from "@/server/lib/billing";
+import { activateDemoPro, isDemoId } from "@/server/lib/demo";
 import {
   createRazorpaySubscription,
   razorpayConfigured,
   verifySubscriptionPayment,
 } from "@/server/lib/razorpay";
+import { getSession } from "@/server/lib/session";
 import { getActiveAccount } from "@/server/lib/users";
 import { authedProcedure, createTRPCRouter } from "@/server/api/trpc";
 
@@ -82,20 +84,19 @@ export const billingRouter = createTRPCRouter({
       return { ok: true };
     }),
 
-  // Hackathon demo shortcut: unlock Pro instantly for the active account with no
-  // real payment. The full Razorpay flow above (subscribe → Checkout → verify,
-  // plus the webhook source-of-truth) is what production uses; this only exists
-  // so a reviewer can try the Pro features without a card. It writes a clearly
-  // marked sentinel "demo:" subscription so it can never be confused with — or
-  // clobber — a real Razorpay-backed row.
+  // Hackathon demo shortcut: unlock Pro instantly for this demo session with no
+  // real payment. The full Razorpay flow above remains the production path; this
+  // only exists so a reviewer can try Pro without a card, and it never writes a
+  // fake subscription row that could affect another demo login.
   activateDemo: authedProcedure.mutation(async () => {
-    const subscriberId = await getSubscriberId();
-    if (!subscriberId) throw new TRPCError({ code: "UNAUTHORIZED" });
-    await upsertSubscription({
-      subscriberId,
-      razorpaySubscriptionId: `demo:${subscriberId}`,
-      status: "active",
+    const session = await getSession();
+    if (isDemoId(session?.id)) {
+      activateDemoPro(session.id);
+      return { ok: true };
+    }
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Demo login required.",
     });
-    return { ok: true };
   }),
 });

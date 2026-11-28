@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 
 import { db } from "@/server/db";
 import { documents } from "@/server/db/schema";
+import { findDemoDocument, isDemoTenant } from "@/server/lib/demo";
 import { fetchAttachmentBytes } from "@/server/lib/gmail-attachments";
 import { rateLimit } from "@/server/lib/rate-limit";
 import { resolveAccountTenant } from "@/server/lib/users";
@@ -97,6 +98,57 @@ export async function GET(
     return new Response("too many requests", {
       status: 429,
       headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) },
+    });
+  }
+
+  if (isDemoTenant(tenantId)) {
+    const doc = findDemoDocument(tenantId, messageId, attachmentId);
+    if (!doc) return new Response("not found", { status: 404 });
+    const etag = `"${doc.contentHash}"`;
+    const ifNoneMatch = request.headers.get("if-none-match");
+    if (ifNoneMatch?.split(",").map((tag) => tag.trim()).includes(etag)) {
+      return new Response(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          "Cache-Control": "private, max-age=300",
+          "Content-Security-Policy":
+            "default-src 'none'; base-uri 'none'; frame-ancestors 'self'; object-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data:",
+          "X-Frame-Options": "SAMEORIGIN",
+          "X-Content-Type-Options": "nosniff",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
+    }
+    const stored = (doc.mimeType || "").toLowerCase();
+    const generic =
+      stored === "" ||
+      stored === "application/octet-stream" ||
+      stored === "binary/octet-stream";
+    const effective = INLINE_SAFE.has(stored)
+      ? doc.mimeType
+      : ((generic ? extMime(doc.filename) : null) ?? doc.mimeType);
+    const safeInline = INLINE_SAFE.has(effective.toLowerCase());
+    const disposition = wantsDownload || !safeInline ? "attachment" : "inline";
+    const contentType = safeInline
+      ? effective
+      : doc.mimeType || "application/octet-stream";
+    const ascii = asciiFilename(doc.filename);
+    const utf8 = encodeURIComponent(doc.filename);
+    const body = new Uint8Array(doc.bytes);
+    return new Response(body, {
+      headers: {
+        "Content-Type": contentType,
+        "Content-Length": String(doc.bytes.length),
+        "Content-Disposition": `${disposition}; filename="${ascii}"; filename*=UTF-8''${utf8}`,
+        ETag: etag,
+        "Cache-Control": "private, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy":
+          "default-src 'none'; base-uri 'none'; frame-ancestors 'self'; object-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data:",
+        "X-Frame-Options": "SAMEORIGIN",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
     });
   }
 

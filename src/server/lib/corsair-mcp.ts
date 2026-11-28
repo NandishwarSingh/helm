@@ -13,7 +13,7 @@ import {
   type DestructiveGate,
   runScriptSandboxed,
 } from "@/server/lib/run-script-sandbox";
-import type { AccountClient } from "@/server/lib/tenant";
+import { clientForTenant, type AccountClient } from "@/server/lib/tenant";
 
 /**
  * Bridges Corsair's MCP server into the Vercel AI SDK, in-process.
@@ -37,7 +37,8 @@ export async function createCorsairMcp(
   // harvest the records the agent read and cite them as Sources. Best-effort.
   onResult?: (value: unknown) => void,
 ) {
-  const tenant = corsair.withTenant(tenantId);
+  const tenant = clientForTenant(tenantId);
+  const schemaTenant = corsair.withTenant(tenantId);
   // The connected accounts the script may target via corsair.account("email")
   // — the session's own list, so the sandbox can never reach a foreign tenant.
   const bridges = accounts.map((a) => ({ email: a.email, client: a.client }));
@@ -82,7 +83,11 @@ export async function createCorsairMcp(
     };
   };
 
-  for (const def of buildCorsairToolDefs({ corsair: tenant, tenantId, setup: false })) {
+  for (const def of buildCorsairToolDefs({
+    corsair: schemaTenant,
+    tenantId,
+    setup: false,
+  })) {
     const handler = def.name === "run_script" ? sandboxedRunScript : def.handler;
     server.registerTool(
       def.name,

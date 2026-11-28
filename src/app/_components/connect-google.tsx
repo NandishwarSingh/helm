@@ -6,9 +6,18 @@ import { Turnstile } from "@marsidev/react-turnstile";
 import { env } from "@/env";
 
 const SITE_KEY = env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+type ExtraActions =
+  | ReactNode
+  | ((state: { verifying: boolean }) => ReactNode);
 
 const Arrow = () => (
-  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+  <svg
+    width="15"
+    height="15"
+    viewBox="0 0 16 16"
+    fill="none"
+    aria-hidden="true"
+  >
     <path
       d="M3 8h10m0 0L9 4m4 4L9 12"
       stroke="currentColor"
@@ -34,12 +43,14 @@ export function ConnectGoogle({
   children = "Connect Google",
   withArrow = false,
   secondary,
+  extraActions,
   formId,
 }: {
   className?: string;
   children?: ReactNode;
   withArrow?: boolean;
   secondary?: { href: string; label: string };
+  extraActions?: ExtraActions;
   /** Stable id so another control (e.g. the nav CTA) can submit this form. */
   formId?: string;
 }) {
@@ -47,12 +58,16 @@ export function ConnectGoogle({
   const hiddenRef = useRef<HTMLInputElement>(null);
   const tokenRef = useRef<string | null>(null);
   const wantSubmit = useRef(false);
+  const pendingSubmitter = useRef<HTMLElement | null>(null);
   const [verifying, setVerifying] = useState(false);
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     if (!SITE_KEY) return; // Turnstile off → native POST proceeds
     if (tokenRef.current) return; // already verified → proceed
     event.preventDefault(); // wait for the token, then auto-submit
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    pendingSubmitter.current =
+      submitter instanceof HTMLElement ? submitter : null;
     wantSubmit.current = true;
     setVerifying(true);
   }
@@ -61,16 +76,19 @@ export function ConnectGoogle({
     tokenRef.current = token;
     if (hiddenRef.current) hiddenRef.current.value = token;
     if (wantSubmit.current) {
+      const submitter = pendingSubmitter.current;
       wantSubmit.current = false;
-      setVerifying(false);
-      formRef.current?.requestSubmit();
+      pendingSubmitter.current = null;
+      formRef.current?.requestSubmit(submitter ?? undefined);
     }
+    setVerifying(false);
   }
 
   function resetToken() {
     tokenRef.current = null;
     if (hiddenRef.current) hiddenRef.current.value = "";
     wantSubmit.current = false;
+    pendingSubmitter.current = null;
     setVerifying(false);
   }
 
@@ -93,6 +111,9 @@ export function ConnectGoogle({
             {secondary.label}
           </a>
         )}
+        {typeof extraActions === "function"
+          ? extraActions({ verifying })
+          : extraActions}
       </div>
       <input
         ref={hiddenRef}

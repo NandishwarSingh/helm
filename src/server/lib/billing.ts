@@ -4,6 +4,8 @@ import { and, eq, inArray, isNull, lt, lte, or } from "drizzle-orm";
 import { db } from "@/server/db";
 import { subscriptions } from "@/server/db/schema";
 import { PRO_STATES } from "@/server/lib/billing-policy";
+import { isDemoId, isDemoPro } from "@/server/lib/demo";
+import { getSession } from "@/server/lib/session";
 import { getActiveAccount, getUserAccounts } from "@/server/lib/users";
 
 /** Normalize an email to a stable subscription key (empty/missing → null). */
@@ -36,6 +38,11 @@ export type ProStatus = {
  * the ephemeral session id).
  */
 export async function getProStatus(): Promise<ProStatus> {
+  const session = await getSession();
+  if (isDemoId(session?.id)) {
+    const pro = isDemoPro(session.id);
+    return { pro, status: pro ? "demo" : "none", currentEnd: null };
+  }
   const emails = (await getUserAccounts())
     .map((a) => key(a.email))
     .filter((e): e is string => e !== null);

@@ -6,6 +6,8 @@ import { z } from "zod";
 import { db } from "@/server/db";
 import { userAccounts } from "@/server/db/schema";
 import { teardownTenant } from "@/server/lib/accounts";
+import { getProStatus } from "@/server/lib/billing";
+import { addDemoMockAccount, isDemoId } from "@/server/lib/demo";
 import { getSession, setActiveAccountCookie } from "@/server/lib/session";
 import { getActiveAccount, getUserAccounts } from "@/server/lib/users";
 import { authedProcedure, createTRPCRouter } from "@/server/api/trpc";
@@ -17,6 +19,7 @@ import { authedProcedure, createTRPCRouter } from "@/server/api/trpc";
  */
 export const accountsRouter = createTRPCRouter({
   list: authedProcedure.query(async () => {
+    const session = await getSession();
     const accounts = await getUserAccounts();
     const active = await getActiveAccount();
     return {
@@ -30,6 +33,7 @@ export const accountsRouter = createTRPCRouter({
       activeId: active?.id ?? null,
       // Multiple mailboxes unlock the unified view + switcher.
       multi: accounts.length > 1,
+      demo: isDemoId(session?.id),
     };
   }),
 
@@ -44,12 +48,46 @@ export const accountsRouter = createTRPCRouter({
       return { ok: true };
     }),
 
+  addMock: authedProcedure.mutation(async () => {
+    const session = await getSession();
+    if (!isDemoId(session?.id)) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Demo login required.",
+      });
+    }
+    const { pro } = await getProStatus();
+    if (!pro) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "This is a Helm Pro feature.",
+      });
+    }
+    const account = addDemoMockAccount(session.id);
+    await setActiveAccountCookie(account.id);
+    return {
+      account: {
+        id: account.id,
+        email: account.email,
+        label: account.label,
+        color: account.color,
+        isPrimary: account.isPrimary,
+      },
+    };
+  }),
+
   setPrimary: authedProcedure
     .input(z.object({ accountId: z.string().max(64) }))
     .mutation(async ({ input }) => {
       const session = await getSession();
       if (session?.kind !== "user") {
         throw new TRPCError({ code: "BAD_REQUEST", message: "single account" });
+      }
+      if (isDemoId(session.id)) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Demo accounts cannot be removed.",
+        });
       }
       const accounts = await getUserAccounts();
       if (!accounts.some((a) => a.id === input.accountId)) {

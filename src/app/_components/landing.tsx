@@ -84,21 +84,86 @@ function LandingThemeToggle() {
   );
 }
 
+function DemoLoginButton({ verifying = false }: { verifying?: boolean }) {
+  return (
+    <button
+      type="submit"
+      formAction="/api/auth/demo"
+      formMethod="POST"
+      className="btn lp-cta lp-demo-cta"
+      aria-busy={verifying}
+      data-verifying={verifying ? "true" : "false"}
+    >
+      {verifying ? "Verifying..." : "Try judge demo"}
+    </button>
+  );
+}
+
 /* ---- product mocks ---- */
 
 const INBOX = [
-  { from: "Priya Nair", subject: "Q3 roadmap review", time: "9:24", unread: true, star: false },
-  { from: "GitHub", subject: "PR #214 approved and merged", time: "9:02", unread: true, star: false },
-  { from: "Dev Jain", subject: "Re: Corsair webhook setup", time: "8:41", unread: false, star: true },
-  { from: "Linear", subject: "Cycle 12 starts Monday", time: "8:30", unread: false, star: false },
-  { from: "Ana Souza", subject: "Design tokens handoff", time: "Tue", unread: false, star: false },
+  {
+    from: "Priya Nair",
+    subject: "Q3 roadmap review",
+    time: "9:24",
+    unread: true,
+    star: false,
+  },
+  {
+    from: "GitHub",
+    subject: "PR #214 approved and merged",
+    time: "9:02",
+    unread: true,
+    star: false,
+  },
+  {
+    from: "Dev Jain",
+    subject: "Re: Corsair webhook setup",
+    time: "8:41",
+    unread: false,
+    star: true,
+  },
+  {
+    from: "Linear",
+    subject: "Cycle 12 starts Monday",
+    time: "8:30",
+    unread: false,
+    star: false,
+  },
+  {
+    from: "Ana Souza",
+    subject: "Design tokens handoff",
+    time: "Tue",
+    unread: false,
+    star: false,
+  },
 ];
 
 const COMMANDS = [
-  { icon: <CalendarIcon size={15} />, label: "Go to Calendar", keys: ["G", "C"], key: "cal" },
-  { icon: <ComposeIcon size={15} />, label: "Compose new message", keys: ["C"], key: "compose" },
-  { icon: <AgentIcon size={15} />, label: "Ask the agent", keys: ["G", "A"], key: "agent" },
-  { icon: <ArchiveIcon size={15} />, label: "Archive selected", keys: ["E"], key: "archive" },
+  {
+    icon: <CalendarIcon size={15} />,
+    label: "Go to Calendar",
+    keys: ["G", "C"],
+    key: "cal",
+  },
+  {
+    icon: <ComposeIcon size={15} />,
+    label: "Compose new message",
+    keys: ["C"],
+    key: "compose",
+  },
+  {
+    icon: <AgentIcon size={15} />,
+    label: "Ask the agent",
+    keys: ["G", "A"],
+    key: "agent",
+  },
+  {
+    icon: <ArchiveIcon size={15} />,
+    label: "Archive selected",
+    keys: ["E"],
+    key: "archive",
+  },
 ];
 
 function MailRow({
@@ -132,7 +197,10 @@ function HeroWindow() {
   const [typed, setTyped] = useState("");
 
   useEffect(() => {
-    const selId = setInterval(() => setSel((s) => (s + 1) % INBOX.length), 1500);
+    const selId = setInterval(
+      () => setSel((s) => (s + 1) % INBOX.length),
+      1500,
+    );
     const word = "cal";
     let i = 0;
     let dir = 1;
@@ -249,7 +317,8 @@ function MiniPalette() {
   return (
     <div className="lp-mini lp-pal lp-pal-flat">
       <div className="lp-pal-input">
-        send<span className="lp-caret" />
+        send
+        <span className="lp-caret" />
       </div>
       <div className="lp-pal-list">
         <span className="lp-pal-item" data-on="true">
@@ -277,7 +346,13 @@ const CAL = [
   { d: "Mon", e: [{ t: 24, h: 16, l: "Standup" }] },
   { d: "Tue", e: [{ t: 42, h: 24, l: "Q3 review" }] },
   { d: "Wed", e: [] },
-  { d: "Thu", e: [{ t: 18, h: 18, l: "1:1 Dev" }, { t: 60, h: 18, l: "Design" }] },
+  {
+    d: "Thu",
+    e: [
+      { t: 18, h: 18, l: "1:1 Dev" },
+      { t: 60, h: 18, l: "Design" },
+    ],
+  },
   { d: "Fri", e: [{ t: 34, h: 20, l: "Ship" }] },
 ];
 
@@ -378,7 +453,9 @@ function AnimatedNumber({
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
   const spring = useSpring(0, { mass: 1, stiffness: 80, damping: 24 });
-  const display = useTransform(spring, (c) => Math.round(c).toLocaleString("en-US"));
+  const display = useTransform(spring, (c) =>
+    Math.round(c).toLocaleString("en-US"),
+  );
   useEffect(() => {
     if (inView) spring.set(value);
   }, [inView, value, spring]);
@@ -398,7 +475,12 @@ const U3 = "M3 9 C 36 4, 104 11, 137 5";
 /** A hand-drawn underline that morphs between waves under the accent word. */
 function MorphUnderline() {
   return (
-    <svg className="lp-underline-svg" viewBox="0 0 140 13" fill="none" aria-hidden="true">
+    <svg
+      className="lp-underline-svg"
+      viewBox="0 0 140 13"
+      fill="none"
+      aria-hidden="true"
+    >
       <motion.path
         stroke="var(--color-accent)"
         strokeWidth={2.5}
@@ -539,7 +621,13 @@ function Motes() {
   );
 }
 
-function SectionHead({ label, title }: { label: string; title: React.ReactNode }) {
+function SectionHead({
+  label,
+  title,
+}: {
+  label: string;
+  title: React.ReactNode;
+}) {
   return (
     <div className="lp-head lp-rise">
       <p className="lp-label tnum">{label}</p>
@@ -560,7 +648,8 @@ export function Landing() {
   useLenis();
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("error");
-    if (code) setError(ERRORS[code] ?? "Something went wrong. Please try again.");
+    if (code)
+      setError(ERRORS[code] ?? "Something went wrong. Please try again.");
   }, []);
   // Full-width at the top, morphs to the floating pill once scrolled.
   useEffect(() => {
@@ -577,7 +666,6 @@ export function Landing() {
 
   return (
     <div className="lp">
-
       <nav className="lp-nav" ref={navRef} data-scrolled="false">
         <span className="lp-brand">
           <BrandMark size={18} />
@@ -617,7 +705,10 @@ export function Landing() {
           <span className="lp-rise" style={{ animationDelay: "0s" }}>
             <HelmGlyph size={66} />
           </span>
-          <p className="lp-eyebrow tnum lp-rise" style={{ animationDelay: "0.06s" }}>
+          <p
+            className="lp-eyebrow tnum lp-rise"
+            style={{ animationDelay: "0.06s" }}
+          >
             KEYBOARD-FIRST · GMAIL + CALENDAR
           </p>
           <h1 className="lp-rise" style={{ animationDelay: "0.12s" }}>
@@ -635,11 +726,17 @@ export function Landing() {
             where every action — triage, reply, search, schedule — is a single
             keystroke. Stop clicking through your day.
           </p>
-          <div className="lp-cta-row lp-rise" style={{ animationDelay: "0.24s" }}>
+          <div
+            className="lp-cta-row lp-rise"
+            style={{ animationDelay: "0.24s" }}
+          >
             <ConnectGoogle
               formId="hero-connect"
               withArrow
               secondary={{ href: "#features", label: "See it fly" }}
+              extraActions={({ verifying }) => (
+                <DemoLoginButton verifying={verifying} />
+              )}
             />
           </div>
           {error && <p className="error lp-error">{error}</p>}
@@ -657,12 +754,24 @@ export function Landing() {
 
         {/* proof strip */}
         <section className="lp-strip lp-rise">
-          <span><Kbd>J</Kbd> <Kbd>K</Kbd> fly through mail</span>
-          <span><Kbd>R</Kbd> reply</span>
-          <span><Kbd>E</Kbd> archive</span>
-          <span><Kbd>G</Kbd> jump anywhere</span>
-          <span><Kbd>⌘</Kbd> <Kbd>K</Kbd> everything else</span>
-          <span><Kbd>⌘</Kbd> <Kbd>↵</Kbd> send</span>
+          <span>
+            <Kbd>J</Kbd> <Kbd>K</Kbd> fly through mail
+          </span>
+          <span>
+            <Kbd>R</Kbd> reply
+          </span>
+          <span>
+            <Kbd>E</Kbd> archive
+          </span>
+          <span>
+            <Kbd>G</Kbd> jump anywhere
+          </span>
+          <span>
+            <Kbd>⌘</Kbd> <Kbd>K</Kbd> everything else
+          </span>
+          <span>
+            <Kbd>⌘</Kbd> <Kbd>↵</Kbd> send
+          </span>
         </section>
 
         {/* bento showcase */}
@@ -711,26 +820,37 @@ export function Landing() {
         {/* stats */}
         <section className="lp-stats lp-rise">
           <div className="lp-stat">
-            <span className="lp-stat-num tnum"><AnimatedNumber value={0} /></span>
+            <span className="lp-stat-num tnum">
+              <AnimatedNumber value={0} />
+            </span>
             <span className="lp-stat-label">clicks to clear an inbox</span>
           </div>
           <div className="lp-stat">
-            <span className="lp-stat-num tnum"><AnimatedNumber value={30} suffix="+" /></span>
+            <span className="lp-stat-num tnum">
+              <AnimatedNumber value={30} suffix="+" />
+            </span>
             <span className="lp-stat-label">keyboard shortcuts</span>
           </div>
           <div className="lp-stat">
-            <span className="lp-stat-num tnum"><AnimatedNumber value={2} /></span>
+            <span className="lp-stat-num tnum">
+              <AnimatedNumber value={2} />
+            </span>
             <span className="lp-stat-label">Google apps, one window</span>
           </div>
           <div className="lp-stat">
-            <span className="lp-stat-num tnum"><AnimatedNumber value={1} prefix="under " suffix="s" /></span>
+            <span className="lp-stat-num tnum">
+              <AnimatedNumber value={1} prefix="under " suffix="s" />
+            </span>
             <span className="lp-stat-label">cached lists and search</span>
           </div>
         </section>
 
         {/* comparison */}
         <section className="lp-section" id="compare">
-          <SectionHead label="COMPARE" title="The speed of Superhuman, the price of neither" />
+          <SectionHead
+            label="COMPARE"
+            title="The speed of Superhuman, the price of neither"
+          />
           <div className="lp-compare-wrap lp-rise">
             <table className="lp-compare">
               <thead>
@@ -742,12 +862,42 @@ export function Landing() {
                 </tr>
               </thead>
               <tbody>
-                <tr><td>Keyboard-first triage</td><td data-accent="true">Yes</td><td>Partial</td><td>Yes</td></tr>
-                <tr><td>Mail and calendar in one window</td><td data-accent="true">Yes</td><td className="lp-no">—</td><td>Partial</td></tr>
-                <tr><td>Email to calendar event in one key</td><td data-accent="true">Yes</td><td className="lp-no">—</td><td>Yes</td></tr>
-                <tr><td>Sub-second cached search</td><td data-accent="true">Yes</td><td className="lp-no">—</td><td>Yes</td></tr>
-                <tr><td>An agent that acts for you</td><td data-accent="true">Yes</td><td className="lp-no">—</td><td>Partial</td></tr>
-                <tr><td>Price</td><td data-accent="true">Free beta</td><td>Free</td><td>$25+/mo</td></tr>
+                <tr>
+                  <td>Keyboard-first triage</td>
+                  <td data-accent="true">Yes</td>
+                  <td>Partial</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td>Mail and calendar in one window</td>
+                  <td data-accent="true">Yes</td>
+                  <td className="lp-no">—</td>
+                  <td>Partial</td>
+                </tr>
+                <tr>
+                  <td>Email to calendar event in one key</td>
+                  <td data-accent="true">Yes</td>
+                  <td className="lp-no">—</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td>Sub-second cached search</td>
+                  <td data-accent="true">Yes</td>
+                  <td className="lp-no">—</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td>An agent that acts for you</td>
+                  <td data-accent="true">Yes</td>
+                  <td className="lp-no">—</td>
+                  <td>Partial</td>
+                </tr>
+                <tr>
+                  <td>Price</td>
+                  <td data-accent="true">Free beta</td>
+                  <td>Free</td>
+                  <td>$25+/mo</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -819,15 +969,25 @@ export function Landing() {
           <div className="lp-trust">
             <div className="lp-trust-row lp-rise">
               <span className="lp-trust-label tnum">YOUR ACCOUNT</span>
-              <p>Connects through Google OAuth. {siteConfig.name} never sees your password, and you can revoke access from your Google account at any time.</p>
+              <p>
+                Connects through Google OAuth. {siteConfig.name} never sees your
+                password, and you can revoke access from your Google account at
+                any time.
+              </p>
             </div>
             <div className="lp-trust-row lp-rise">
               <span className="lp-trust-label tnum">YOUR DATA</span>
-              <p>Messages are mirrored into an encrypted store so search and browsing feel instant. Never sold, never used for training.</p>
+              <p>
+                Messages are mirrored into an encrypted store so search and
+                browsing feel instant. Never sold, never used for training.
+              </p>
             </div>
             <div className="lp-trust-row lp-rise">
               <span className="lp-trust-label tnum">YOUR KEYS</span>
-              <p>Every token is envelope-encrypted with a key that stays on the server — handled by Corsair and Postgres, isolated per user.</p>
+              <p>
+                Every token is envelope-encrypted with a key that stays on the
+                server — handled by Corsair and Postgres, isolated per user.
+              </p>
             </div>
           </div>
         </section>
@@ -838,19 +998,34 @@ export function Landing() {
           <div className="lp-faq lp-rise">
             <details>
               <summary>Is my email stored?</summary>
-              <p>Headers and snippets are cached in an encrypted database so lists and search are instant. Full messages are fetched live from Gmail when you open them. Disconnecting your account removes the cache.</p>
+              <p>
+                Headers and snippets are cached in an encrypted database so
+                lists and search are instant. Full messages are fetched live
+                from Gmail when you open them. Disconnecting your account
+                removes the cache.
+              </p>
             </details>
             <details>
               <summary>What does {siteConfig.name} cost?</summary>
-              <p>Nothing during the beta. If that changes, connected users hear about it first — there are no surprise charges.</p>
+              <p>
+                Nothing during the beta. If that changes, connected users hear
+                about it first — there are no surprise charges.
+              </p>
             </details>
             <details>
               <summary>Does it work with Google Workspace accounts?</summary>
-              <p>Yes — any Google account works. Some Workspace organisations require an admin to allow third-party access first.</p>
+              <p>
+                Yes — any Google account works. Some Workspace organisations
+                require an admin to allow third-party access first.
+              </p>
             </details>
             <details>
               <summary>Why does Google show an unverified-app screen?</summary>
-              <p>{siteConfig.name} is in beta and Google&apos;s verification is in progress. Choose Advanced, then Continue — the permissions requested are only Gmail and Calendar.</p>
+              <p>
+                {siteConfig.name} is in beta and Google&apos;s verification is
+                in progress. Choose Advanced, then Continue — the permissions
+                requested are only Gmail and Calendar.
+              </p>
             </details>
           </div>
         </section>
@@ -860,7 +1035,9 @@ export function Landing() {
           <div className="lp-final-inner lp-rise">
             <HelmGlyph size={56} />
             <h2>Take the helm of your inbox.</h2>
-            <p className="lp-final-sub">One consent, then it&apos;s all keyboard. Free during the beta.</p>
+            <p className="lp-final-sub">
+              One consent, then it&apos;s all keyboard. Free during the beta.
+            </p>
             <ConnectGoogle withArrow />
           </div>
         </section>
